@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily News Digest — Cosmic Newsletter Automation</title>
+<meta name="description" content="Automated newsletter platform powered by UiPath Studio, NewsAPI, and BBC News. Real-time pipeline dashboard with Gmail SMTP delivery.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+/* ═══════════════════════════════════════════
+   DESIGN SYSTEM — Stitch "Digital Cosmos HUD"
+   ═══════════════════════════════════════════ */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0c0c1d;--surface:#121222;--surface-container:#1e1e2f;
+  --surface-container-high:#29283a;--surface-container-highest:#333345;
+  --surface-bright:#38374a;--surface-variant:#333345;
+  --primary:#a8e8ff;--primary-container:#00d4ff;--primary-dim:#3cd7ff;
+  --secondary:#ffb2b7;--secondary-container:#9e0030;
+  --tertiary:#e5d9ff;--tertiary-container:#ccb8ff;
+  --on-surface:#e3e0f8;--on-surface-variant:#bbc9cf;
+  --outline:#859398;--outline-variant:#3c494e;
+  --error:#ffb4ab;--surface-tint:#3cd7ff;
+  --font-display:'Space Grotesk',sans-serif;
+  --font-body:'Inter',sans-serif;
+  --glow-primary:0 0 40px rgba(0,212,255,.15);
+  --glow-red:0 0 30px rgba(158,0,48,.4);
+  --glass-bg:rgba(30,30,47,.55);
+  --glass-border:rgba(60,73,78,.15);
+  --transition:cubic-bezier(.4,0,.2,1);
+}
+html{scroll-behavior:smooth;background:var(--bg)}
+body{font-family:var(--font-body);color:var(--on-surface);background:var(--bg);overflow-x:hidden;line-height:1.6}
+h1,h2,h3,h4,h5,h6{font-family:var(--font-display);text-transform:uppercase;letter-spacing:.1em;font-weight:700}
+a{color:var(--primary);text-decoration:none}
+
+/* ── Scroll reveal ── */
+.reveal{opacity:0;transform:translateZ(-40px) translateY(30px);transition:opacity .8s var(--transition),transform .8s var(--transition)}
+.reveal.visible{opacity:1;transform:translateZ(0) translateY(0)}
+
+/* ── Section base ── */
+section{padding:100px 5vw;position:relative}
+.section-label{font-family:var(--font-display);font-size:.7rem;letter-spacing:.25em;text-transform:uppercase;color:var(--primary-dim);margin-bottom:12px;display:flex;align-items:center;gap:10px}
+.section-label::before{content:'';width:30px;height:1px;background:var(--primary-dim)}
+.section-title{font-size:clamp(1.8rem,4vw,2.8rem);color:var(--on-surface);margin-bottom:50px}
+
+/* ═══════════════════════
+   1. STICKY NAV
+   ═══════════════════════ */
+.nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:80px;display:flex;align-items:center;justify-content:space-between;padding:0 40px;background:rgba(12,12,29,.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:height .3s var(--transition),background .3s}
+.nav.scrolled{height:56px;background:rgba(12,12,29,.9);backdrop-filter:blur(24px)}
+.nav-logo{font-family:var(--font-display);font-size:1.3rem;font-weight:700;color:var(--primary);letter-spacing:.15em;display:flex;align-items:center;gap:8px}
+.nav-logo span{font-size:1.5rem}
+.nav-links{display:flex;gap:32px;list-style:none}
+.nav-links a{font-family:var(--font-display);font-size:.75rem;letter-spacing:.15em;text-transform:uppercase;color:var(--on-surface-variant);transition:color .25s}
+.nav-links a:hover{color:var(--primary)}
+.nav-cta{font-family:var(--font-display);font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;padding:10px 24px;border:none;border-radius:6px;cursor:pointer;background:linear-gradient(135deg,var(--primary),var(--primary-container));color:#003642;font-weight:700;transition:box-shadow .3s,transform .2s}
+.nav-cta:hover{box-shadow:0 0 25px rgba(0,212,255,.45);transform:translateY(-1px)}
+@media(max-width:768px){.nav-links{display:none}.nav{padding:0 20px}}
+
+/* ═══════════════════════
+   2. HERO
+   ═══════════════════════ */
+.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;position:relative;overflow:hidden;padding-top:80px}
+.hero-orbital{position:relative;width:480px;height:480px;margin-bottom:10px}
+.orbital-core{position:absolute;top:50%;left:50%;width:16%;aspect-ratio:1;transform:translate(-50%,-50%);z-index:20}
+.orbital-core canvas{display:block;width:100%!important;height:100%!important;border-radius:50%;filter:drop-shadow(0 0 30px rgba(0,212,255,0.5)) drop-shadow(0 0 60px rgba(0,212,255,0.2));animation:coreGlow 3s ease-in-out infinite}
+@keyframes coreGlow{0%,100%{filter:drop-shadow(0 0 30px rgba(0,212,255,0.5)) drop-shadow(0 0 60px rgba(0,212,255,0.2))}50%{filter:drop-shadow(0 0 45px rgba(0,212,255,0.7)) drop-shadow(0 0 80px rgba(0,212,255,0.35))}}
+.orbital-ring{position:absolute;top:50%;left:50%;border:1px solid rgba(168,232,255,0.18);border-radius:50%;pointer-events:none;box-shadow:inset 0 0 12px rgba(0,212,255,0.06)}
+.ring-1{width:41.67%;aspect-ratio:1;transform:translate(-50%,-50%) rotateX(45deg)}
+.ring-2{width:58.33%;aspect-ratio:1;transform:translate(-50%,-50%) rotateX(40deg)}
+.ring-3{width:75%;aspect-ratio:1;transform:translate(-50%,-50%) rotateX(35deg)}
+.ring-4{width:91.67%;aspect-ratio:1;transform:translate(-50%,-50%) rotateX(50deg)}
+
+.ring-planet{position:absolute;width:32px;height:32px;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;will-change:transform}
+.ring-planet canvas{width:100%!important;height:100%!important;border-radius:50%;filter:drop-shadow(0 0 10px rgba(255,255,255,0.4)) brightness(1.15)}
+.dot-label{position:absolute;top:100%;font-size:.58rem;font-family:var(--font-display);color:var(--primary);text-transform:uppercase;letter-spacing:0.12em;white-space:nowrap;margin-top:6px;font-weight:700;text-shadow:0 0 8px #000,0 0 4px #000;opacity:0.9;pointer-events:none}
+.hero h1{font-size:clamp(2rem,5.5vw,4rem);line-height:1.15;background:linear-gradient(135deg,var(--primary),var(--primary-container));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:20px}
+.hero-sub{font-size:.9rem;color:var(--on-surface-variant);letter-spacing:.15em;font-family:var(--font-display);margin-bottom:40px}
+.hero-badges{display:flex;gap:20px;flex-wrap:wrap;justify-content:center}
+.hero-badge{padding:12px 28px;background:var(--glass-bg);backdrop-filter:blur(15px);border-radius:40px;font-family:var(--font-display);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--primary);border:1px solid var(--glass-border);animation:antigravity 5s ease-in-out infinite}
+.hero-badge:nth-child(2){animation-delay:1.5s;color:var(--secondary)}
+@keyframes antigravity{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px)}}
+@media(max-width:768px){.hero-orbital{width:280px;height:280px}.ring-planet{width:24px;height:24px}.orbital-core{width:16%}}
+
+/* ═══════════════════════
+   3. DASHBOARD
+   ═══════════════════════ */
+.dashboard{background:var(--surface)}
+.dashboard-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;perspective:1200px}
+.dashboard-grid-inner{display:contents}
+.metric-card{background:var(--surface-container);border-radius:16px;padding:32px 28px;position:relative;overflow:hidden;transition:transform .4s var(--transition),box-shadow .4s;cursor:default}
+.metric-card:hover{transform:rotateX(2deg) rotateY(-2deg) scale(1.02);box-shadow:var(--glow-primary)}
+.metric-icon{position:absolute;top:16px;right:16px;width:36px;height:36px;border-radius:10px;background:rgba(0,212,255,.08);display:flex;align-items:center;justify-content:center}
+.metric-icon svg{width:18px;height:18px;stroke:var(--primary-dim);fill:none;stroke-width:1.8}
+.metric-value{font-family:var(--font-display);font-size:2.8rem;font-weight:700;color:var(--primary-container);line-height:1;margin-bottom:8px}
+.metric-label{font-size:.75rem;letter-spacing:.15em;text-transform:uppercase;color:var(--on-surface-variant)}
+@media(max-width:768px){.dashboard-grid{grid-template-columns:repeat(2,1fr)}}
+
+/* ═══════════════════════
+   4. PIPELINE
+   ═══════════════════════ */
+.pipeline{background:var(--bg)}
+.pipeline-flow{display:flex;align-items:flex-start;justify-content:center;gap:0;position:relative;padding:40px 0}
+.pipeline-node{display:flex;flex-direction:column;align-items:center;position:relative;z-index:2;flex:0 0 180px}
+.pipeline-circle{width:80px;height:80px;border-radius:50%;background:var(--glass-bg);backdrop-filter:blur(15px);display:flex;align-items:center;justify-content:center;border:1.5px solid var(--glass-border);transition:transform .4s var(--transition),box-shadow .4s,border-color .4s;cursor:pointer;position:relative}
+.pipeline-circle svg{width:28px;height:28px;stroke:var(--primary);fill:none;stroke-width:1.5}
+.pipeline-circle:hover{transform:scale(1.15);box-shadow:var(--glow-primary);border-color:var(--primary-dim)}
+.pipeline-label{margin-top:14px;font-family:var(--font-display);font-size:.7rem;letter-spacing:.15em;text-transform:uppercase;color:var(--on-surface-variant);text-align:center;max-width:130px}
+.pipeline-connector{flex:1;height:2px;background:none;position:relative;margin-top:40px;min-width:60px}
+.pipeline-connector svg{width:100%;height:4px;position:absolute;top:-1px;left:0}
+.pipeline-connector line{stroke:var(--primary-dim);stroke-width:2;stroke-dasharray:8 6;animation:dashFlow 2s linear infinite}
+@keyframes dashFlow{to{stroke-dashoffset:-28}}
+.pipeline-detail{position:absolute;top:100%;left:50%;transform:translateX(-50%) translateY(10px);width:260px;padding:18px;background:var(--surface-container-high);border-radius:14px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;z-index:10;backdrop-filter:blur(15px)}
+.pipeline-circle:hover+.pipeline-label+.pipeline-detail,.pipeline-detail:hover{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(4px)}
+.pipeline-detail h4{font-size:.65rem;color:var(--primary);margin-bottom:8px;letter-spacing:.2em}
+.pipeline-detail .var-row{display:flex;align-items:center;gap:6px;margin-bottom:4px;font-size:.72rem;color:var(--on-surface-variant)}
+.var-row .dir{font-family:var(--font-display);font-size:.6rem;padding:2px 6px;border-radius:4px;letter-spacing:.1em;font-weight:700}
+.dir.in-dir{background:rgba(229,217,255,.1);color:var(--tertiary)}
+.dir.out-dir{background:rgba(0,212,255,.1);color:var(--primary-dim)}
+@media(max-width:768px){.pipeline-flow{flex-direction:column;align-items:center;gap:30px}.pipeline-connector{width:2px;height:40px;min-width:unset;margin-top:0}.pipeline-connector svg{width:4px;height:100%;transform:rotate(90deg)}}
+
+/* ═══════════════════════
+   5. NEWSLETTER PREVIEW
+   ═══════════════════════ */
+.preview-section{background:var(--surface)}
+.preview-frame{max-width:720px;margin:0 auto;border-radius:16px;overflow:hidden;background:var(--surface-container);box-shadow:var(--glow-red);transform:perspective(1200px) rotateX(2deg);transition:transform .5s}
+.preview-frame:hover{transform:perspective(1200px) rotateX(0)}
+.preview-chrome{background:var(--surface-container-high);padding:10px 16px;display:flex;align-items:center;gap:8px}
+.preview-dot{width:10px;height:10px;border-radius:50%}
+.preview-dot:nth-child(1){background:#ff5f57}
+.preview-dot:nth-child(2){background:#ffbd2e}
+.preview-dot:nth-child(3){background:#28c840}
+.preview-url{margin-left:12px;flex:1;background:var(--surface);border-radius:6px;padding:5px 14px;font-size:.7rem;color:var(--on-surface-variant);font-family:var(--font-body)}
+.preview-body{padding:0}
+/* Inline newsletter styles */
+.nl-header{background:linear-gradient(135deg,#1a1a2e,#0f3460);padding:32px 24px;text-align:center}
+.nl-header h2{color:#e94560;font-size:1.4rem;margin-bottom:4px;letter-spacing:2px;font-family:var(--font-display)}
+.nl-header p{color:#a8b2c8;font-size:.75rem}
+.nl-bbc{background:#bb1919;padding:18px 24px}
+.nl-bbc-label{color:#ffcccc;font-size:.6rem;text-transform:uppercase;letter-spacing:2px;font-weight:700;margin-bottom:6px}
+.nl-bbc h3{color:#fff;font-size:1rem;line-height:1.4;font-family:var(--font-display);text-transform:none;letter-spacing:0}
+.nl-articles{padding:24px}
+.nl-sec-label{font-size:.6rem;text-transform:uppercase;letter-spacing:2px;color:var(--outline);font-weight:700;margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid var(--surface-bright)}
+.nl-card{background:var(--surface-container-high);border-radius:8px;padding:16px;margin-bottom:12px;border-left:3px solid #0f3460}
+.nl-card-src{font-size:.6rem;font-weight:700;text-transform:uppercase;color:#e94560;letter-spacing:1px;margin-bottom:4px}
+.nl-card-title{font-size:.85rem;font-weight:700;color:var(--on-surface);margin-bottom:6px;line-height:1.4;text-transform:none;letter-spacing:0}
+.nl-card-desc{font-size:.75rem;color:var(--on-surface-variant);line-height:1.5}
+.nl-footer{background:#1a1a2e;text-align:center;padding:20px;font-size:.65rem;color:var(--outline)}
+.live-preview-wrap{margin-top:40px;max-width:720px;margin-left:auto;margin-right:auto}
+.live-preview-wrap iframe{width:100%;height:500px;border:none;border-radius:12px;background:var(--surface-container)}
+
+/* ═══════════════════════
+   6. SUBSCRIBERS
+   ═══════════════════════ */
+.subscribers{background:var(--bg)}
+.sub-table-wrap{max-width:700px;margin:0 auto;background:var(--glass-bg);backdrop-filter:blur(15px);border-radius:16px;overflow:hidden;border:1px solid var(--glass-border)}
+.sub-table{width:100%;border-collapse:collapse}
+.sub-table thead{background:var(--surface-container-high)}
+.sub-table th{font-family:var(--font-display);font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;color:var(--primary-dim);padding:16px 24px;text-align:left}
+.sub-table td{padding:14px 24px;font-size:.85rem;color:var(--on-surface);border-top:1px solid var(--glass-border)}
+.sub-table tr{transition:background .2s}
+.sub-table tbody tr:hover{background:rgba(0,212,255,.04)}
+.row-fade-in{animation:rowIn .4s var(--transition) both}
+@keyframes rowIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+.add-row{display:flex;gap:12px;padding:14px 24px;border-top:1px solid var(--glass-border)}
+.add-row input{flex:1;background:var(--surface-container-high);border:none;border-radius:8px;padding:10px 16px;color:var(--on-surface);font-family:var(--font-body);font-size:.85rem;outline:none;transition:box-shadow .3s}
+.add-row input:focus{box-shadow:0 0 0 1px rgba(168,232,255,.4)}
+.add-row input::placeholder{color:var(--outline)}
+.ghost-btn{font-family:var(--font-display);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;padding:10px 20px;background:transparent;border:1px solid var(--outline-variant);border-radius:8px;color:var(--on-surface-variant);cursor:pointer;transition:all .25s}
+.ghost-btn:hover{border-color:var(--primary-dim);color:var(--primary);background:rgba(0,212,255,.05)}
+.run-full-wrap{text-align:center;margin-top:50px}
+.run-full-btn{font-family:var(--font-display);font-size:.9rem;letter-spacing:.12em;text-transform:uppercase;padding:18px 48px;border:none;border-radius:12px;cursor:pointer;background:linear-gradient(135deg,var(--primary),var(--primary-container));color:#003642;font-weight:700;animation:ctaPulse 2s ease-in-out infinite;transition:transform .2s}
+.run-full-btn:hover{transform:scale(1.04)}
+.run-full-btn:disabled{opacity:.6;cursor:not-allowed;animation:none}
+@keyframes ctaPulse{0%,100%{box-shadow:0 0 20px rgba(0,212,255,.2)}50%{box-shadow:0 0 45px rgba(0,212,255,.55)}}
+
+/* Terminal */
+.terminal{max-width:700px;margin:30px auto 0;background:var(--surface);border-radius:14px;overflow:hidden;opacity:0;max-height:0;transition:opacity .4s,max-height .5s;border:1px solid var(--glass-border)}
+.terminal.visible{opacity:1;max-height:500px}
+.terminal-bar{background:var(--surface-container-high);padding:10px 16px;display:flex;align-items:center;gap:8px}
+.terminal-bar span{font-family:var(--font-display);font-size:.65rem;letter-spacing:.15em;color:var(--on-surface-variant);text-transform:uppercase}
+.terminal-body{padding:16px 20px;max-height:300px;overflow-y:auto;font-family:'Courier New',monospace;font-size:.78rem;line-height:1.7;color:var(--primary-dim)}
+.terminal-line{margin:0;opacity:0;animation:termIn .3s forwards}
+@keyframes termIn{to{opacity:1}}
+.cursor-blink::after{content:'█';animation:blink 1s step-end infinite;color:var(--primary)}
+@keyframes blink{50%{opacity:0}}
+
+/* ═══════════════════════
+   7. FOOTER
+   ═══════════════════════ */
+footer{position:relative;padding:60px 5vw 30px;text-align:center;overflow:hidden}
+footer canvas{position:absolute;top:0;left:0;width:100%;height:100%;z-index:0}
+footer .footer-content{position:relative;z-index:1}
+footer h3{font-size:1rem;color:var(--on-surface);margin-bottom:8px}
+footer p{font-size:.75rem;color:var(--outline);margin-bottom:4px}
+footer .footer-powered{margin-top:16px;font-size:.65rem;color:var(--outline-variant);letter-spacing:.1em}
+</style>
+</head>
+<body>
+<!-- ═══════ 1. NAV ═══════ -->
+<nav class="nav" id="main-nav">
+  <div class="nav-logo"><span>⬡</span> DAILY NEWS DIGEST</div>
+  <ul class="nav-links">
+    <li><a href="#dashboard">Dashboard</a></li>
+    <li><a href="#pipeline">Pipeline</a></li>
+    <li><a href="#preview">Preview</a></li>
+    <li><a href="#subscribers">Subscribers</a></li>
+  </ul>
+  <button class="nav-cta" id="navRunBtn" onclick="document.getElementById('runBtn').click();document.getElementById('subscribers').scrollIntoView({behavior:'smooth'})">▶ Run Automation</button>
+</nav>
+
+<!-- ═══════ 2. HERO ═══════ -->
+<section class="hero" id="hero">
+  <div class="hero-orbital">
+    <div class="orbital-core"><canvas id="globe-core"></canvas></div>
+    
+    <!-- Visual Paths -->
+    <div class="orbital-ring ring-1"></div>
+    <div class="orbital-ring ring-2"></div>
+    <div class="orbital-ring ring-3"></div>
+    <div class="orbital-ring ring-4"></div>
+
+    <!-- Active Planets (Positioned via JS) -->
+    <div class="ring-planet p-1"><canvas class="globe-dot"></canvas><span class="dot-label">Data Collection</span></div>
+    <div class="ring-planet p-2"><canvas class="globe-dot"></canvas><span class="dot-label">Content Processing</span></div>
+    <div class="ring-planet p-3"><canvas class="globe-dot"></canvas><span class="dot-label">Newsletter Gen</span></div>
+    <div class="ring-planet p-4"><canvas class="globe-dot"></canvas><span class="dot-label">Email Dispatch</span></div>
+  </div>
+  <h1>AUTOMATE YOUR<br>NEWS UNIVERSE</h1>
+  <p class="hero-sub">NewsAPI · BBC News · Gmail SMTP · UiPath Studio 26.x</p>
+  <div class="hero-badges">
+    <div class="hero-badge">9 Articles Fetched</div>
+    <div class="hero-badge">Sent via Gmail SMTP</div>
+  </div>
+</section>
+
+<!-- ═══════ 3. DASHBOARD ═══════ -->
+<section class="dashboard reveal" id="dashboard">
+  <div class="section-label">Mission Control</div>
+  <h2 class="section-title">Live Telemetry</h2>
+  <div class="dashboard-grid">
+    <div class="metric-card" data-tilt>
+      <div class="metric-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h6"/></svg></div>
+      <div class="metric-value" id="articles-fetched">9</div>
+      <div class="metric-label">Articles Fetched</div>
+    </div>
+    <div class="metric-card" data-tilt>
+      <div class="metric-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+      <div class="metric-value" id="subscriber-count">3</div>
+      <div class="metric-label">Subscribers Loaded</div>
+    </div>
+    <div class="metric-card" data-tilt>
+      <div class="metric-icon"><svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2z"/></svg></div>
+      <div class="metric-value" id="emails-sent">0</div>
+      <div class="metric-label">Emails Sent</div>
+    </div>
+    <div class="metric-card" data-tilt>
+      <div class="metric-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg></div>
+      <div class="metric-value" id="failed-count">0</div>
+      <div class="metric-label">Failed</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════ 4. PIPELINE ═══════ -->
+<section class="pipeline reveal" id="pipeline">
+  <div class="section-label">Automation Sequence</div>
+  <h2 class="section-title">Pipeline Flow</h2>
+  <div class="pipeline-flow">
+    <div class="pipeline-node">
+      <div class="pipeline-circle"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></div>
+      <div class="pipeline-label">Data Collection</div>
+      <div class="pipeline-detail"><h4>Data Collection</h4><div class="var-row"><span class="dir out-dir">OUT</span> rawArticles (List&lt;String&gt;)</div><div class="var-row"><span class="dir out-dir">OUT</span> rawJson</div><div class="var-row"><span class="dir out-dir">OUT</span> bbcHeadline</div></div>
+    </div>
+    <div class="pipeline-connector"><svg><line x1="0" y1="2" x2="100%" y2="2"/></svg></div>
+    <div class="pipeline-node">
+      <div class="pipeline-circle"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></div>
+      <div class="pipeline-label">Content Processing</div>
+      <div class="pipeline-detail"><h4>Content Processing</h4><div class="var-row"><span class="dir in-dir">IN</span> rawArticles</div><div class="var-row"><span class="dir out-dir">OUT</span> cleanedArticles (deduped, 300 char)</div></div>
+    </div>
+    <div class="pipeline-connector"><svg><line x1="0" y1="2" x2="100%" y2="2"/></svg></div>
+    <div class="pipeline-node">
+      <div class="pipeline-circle"><svg viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="M8 18v-1"/><path d="M16 18v-3"/></svg></div>
+      <div class="pipeline-label">Newsletter Gen</div>
+      <div class="pipeline-detail"><h4>Newsletter Generation</h4><div class="var-row"><span class="dir in-dir">IN</span> cleanedArticles</div><div class="var-row"><span class="dir in-dir">IN</span> bbcHeadline</div><div class="var-row"><span class="dir out-dir">OUT</span> Newsletter.html</div></div>
+    </div>
+    <div class="pipeline-connector"><svg><line x1="0" y1="2" x2="100%" y2="2"/></svg></div>
+    <div class="pipeline-node">
+      <div class="pipeline-circle"><svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2L15 22L11 13L2 9L22 2z"/></svg></div>
+      <div class="pipeline-label">Email Automation</div>
+      <div class="pipeline-detail"><h4>Email Automation</h4><div class="var-row"><span class="dir in-dir">IN</span> Newsletter.html</div><div class="var-row"><span class="dir in-dir">PROCESS</span> reads Subscribers.xlsx</div><div class="var-row"><span class="dir out-dir">SEND</span> per row via Gmail SMTP</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════ 5. NEWSLETTER PREVIEW ═══════ -->
+<section class="preview-section reveal" id="preview">
+  <div class="section-label">Output Intercept</div>
+  <h2 class="section-title">Latest Issue — April 05, 2026</h2>
+  <div class="preview-frame">
+    <div class="preview-chrome">
+      <div class="preview-dot"></div><div class="preview-dot"></div><div class="preview-dot"></div>
+      <div class="preview-url">file:///K:/Newsletter/Output/Newsletter.html</div>
+    </div>
+    <div class="preview-body">
+      <div class="nl-header"><h2>DAILY NEWS DIGEST</h2><p>April 05, 2026 &bull; Curated Headlines</p></div>
+      <div class="nl-bbc"><div class="nl-bbc-label">BBC News Spotlight</div><h3>BBC News - Top Stories</h3></div>
+      <div class="nl-articles">
+        <div class="nl-sec-label">Top Stories Today</div>
+        <div class="nl-card"><div class="nl-card-src">The Washington Post</div><div class="nl-card-title">He couldn't think, eat or recover — and no one knew why.</div><p class="nl-card-desc">Doctors were stumped by an Oregon man's deterioration. Then an infectious disease specialist had an aha moment.</p></div>
+        <div class="nl-card"><div class="nl-card-src">CNN</div><div class="nl-card-title">Live updates: US and Iran race to find crew member from downed F-15 jet</div><p class="nl-card-desc">Tehran promises reward if people hand over an American service member, while US searches for crew member.</p></div>
+        <div class="nl-card"><div class="nl-card-src">NPR</div><div class="nl-card-title">When legal sports betting surges, so do Americans' financial problems</div><p class="nl-card-desc">A new report from the New York Federal Reserve builds on the troubling link between legal sports wagering and financial health.</p></div>
+        <div class="nl-card"><div class="nl-card-src">DW (English)</div><div class="nl-card-title">Artemis II passes halfway point to Moon, sends Earth photos</div><p class="nl-card-desc">Artemis II is now closer to the Moon than the Earth. The astronauts sent back eye-catching photos of our planet.</p></div>
+        <div class="nl-card"><div class="nl-card-src">The Verge</div><div class="nl-card-title">Bluetti's Sora 500 solar panel is incredibly powerful for its size</div><p class="nl-card-desc">A compact solar panel that delivers outsized performance in a highly portable form factor.</p></div>
+      </div>
+      <div class="nl-footer"><strong style="color:var(--on-surface-variant)">Daily News Digest</strong><br>Sources: NewsAPI.org &bull; BBC News<br>&copy; 2026 Daily News Digest</div>
+    </div>
+  </div>
+  <div class="live-preview-wrap">
+    <div class="section-label" style="margin-top:30px">Live from Flask Server</div>
+    <iframe id="newsletter-preview" title="Live newsletter preview"></iframe>
+  </div>
+</section>
+
+<!-- ═══════ 6. SUBSCRIBERS ═══════ -->
+<section class="subscribers reveal" id="subscribers">
+  <div class="section-label">Signal Recipients</div>
+  <h2 class="section-title">Subscriber Network</h2>
+  <div class="sub-table-wrap">
+    <table class="sub-table">
+      <thead><tr><th>Name</th><th>Email</th></tr></thead>
+      <tbody id="subscriber-tbody">
+        <tr class="row-fade-in"><td>John Smith</td><td>john@example.com</td></tr>
+        <tr class="row-fade-in" style="animation-delay:80ms"><td>Jane Doe</td><td>jane@example.com</td></tr>
+        <tr class="row-fade-in" style="animation-delay:160ms"><td>Mark Owen</td><td>yourmark330@gmail.com</td></tr>
+      </tbody>
+    </table>
+    <form class="add-row" id="add-subscriber-form">
+      <input type="text" name="name" placeholder="Name" required>
+      <input type="email" name="email" placeholder="Email" required>
+      <button type="submit" class="ghost-btn">+ Add</button>
+    </form>
+  </div>
+  <div class="run-full-wrap">
+    <button class="run-full-btn" id="runBtn">▶ RUN FULL AUTOMATION</button>
+  </div>
+  <div class="terminal" id="terminal">
+    <div class="terminal-bar"><div class="preview-dot" style="width:8px;height:8px"></div><div class="preview-dot" style="width:8px;height:8px"></div><div class="preview-dot" style="width:8px;height:8px"></div><span>automation log</span></div>
+    <div class="terminal-body" id="terminal-body"></div>
+  </div>
+</section>
+
+<!-- ═══════ 7. FOOTER ═══════ -->
+<footer>
+  <canvas id="starfield"></canvas>
+  <div class="footer-content">
+    <h3>Daily News Digest</h3>
+    <p>&copy; 2026 &middot; Built with UiPath Studio 26.x</p>
+    <div class="footer-powered">Powered by NewsAPI &middot; BBC News &middot; Gmail</div>
+  </div>
+</footer>
+
+<!-- JS PLACEHOLDER -->
+<script>
+(function() {
+  const API = "";
+
+  // ── HUD ENGINE (PLANETARY ORBITS) ──
+  const GlobeEngine = (function() {
+    const TEX_BASE = 'https://unpkg.com/three-globe@2.30.0/example/img/';
+    const DESIGN_WIDTH = 480;
+
+    // Orbital config — radii match CSS ring sizes at 480px container
+    const PLANETS = [
+      { name: 'Earth',   color: 0x1155ff },
+      { name: 'Mercury', color: 0xc8b060, radius: 100, tilt: 45, speed: 0.008, offset: 0 },
+      { name: 'Venus',   color: 0xffcc00, radius: 140, tilt: 40, speed: 0.006, offset: 90 },
+      { name: 'Mars',    color: 0xff4466, radius: 180, tilt: 35, speed: 0.005, offset: 180 },
+      { name: 'Neptune', color: 0x00ff88, radius: 220, tilt: 50, speed: 0.004, offset: 270 }
+    ];
+
+    const loader = new THREE.TextureLoader();
+    loader.crossOrigin = 'anonymous';
+
+    function createEarthGlobe(canvas, size) {
+      if (!canvas) return null;
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setSize(size, size, false);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 10);
+      camera.position.z = 2.6;
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+      const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+      sun.position.set(5, 3, 5);
+      scene.add(sun);
+
+      const geom = new THREE.SphereGeometry(1, 48, 48);
+      const mat = new THREE.MeshPhongMaterial({
+        color: 0x2244cc,
+        emissive: new THREE.Color(0x00d4ff),
+        emissiveIntensity: 0.08,
+        shininess: 25
+      });
+
+      // Async texture load with fallback
+      loader.load(TEX_BASE + 'earth-blue-marble.jpg',
+        tex => { mat.map = tex; mat.needsUpdate = true; },
+        undefined, () => { /* blue fallback already set */ }
+      );
+
+      const mesh = new THREE.Mesh(geom, mat);
+      scene.add(mesh);
+
+      // Atmosphere shell
+      const atm = new THREE.SphereGeometry(1.08, 48, 48);
+      const atmMat = new THREE.MeshPhongMaterial({ color: 0x00d4ff, transparent: true, opacity: 0.12, side: THREE.BackSide });
+      scene.add(new THREE.Mesh(atm, atmMat));
+
+      return { renderer, scene, camera, mesh };
+    }
+
+    function createPlanetGlobe(canvas, size, colorHex) {
+      if (!canvas) return null;
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setSize(size, size, false);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 10);
+      camera.position.z = 2.6;
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+      const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+      sun.position.set(5, 3, 5);
+      scene.add(sun);
+
+      const threeColor = new THREE.Color(colorHex);
+      const geom = new THREE.SphereGeometry(1, 32, 32);
+      const mat = new THREE.MeshPhongMaterial({
+        color: threeColor,
+        emissive: threeColor,
+        emissiveIntensity: 0.5,
+        shininess: 30
+      });
+
+      const mesh = new THREE.Mesh(geom, mat);
+      scene.add(mesh);
+
+      // Outer glow shell
+      const glow = new THREE.SphereGeometry(1.15, 32, 32);
+      const glowMat = new THREE.MeshPhongMaterial({ color: colorHex, transparent: true, opacity: 0.15, side: THREE.BackSide });
+      scene.add(new THREE.Mesh(glow, glowMat));
+
+      return { renderer, scene, camera, mesh };
+    }
+
+    return {
+      init: function() {
+        const coreCanvas = document.getElementById('globe-core');
+        const coreObj = createEarthGlobe(coreCanvas, 120);
+        if (!coreObj) return;
+
+        const dotEls = [
+          { el: document.querySelector('.p-1'), canvas: document.querySelector('.p-1 canvas') },
+          { el: document.querySelector('.p-2'), canvas: document.querySelector('.p-2 canvas') },
+          { el: document.querySelector('.p-3'), canvas: document.querySelector('.p-3 canvas') },
+          { el: document.querySelector('.p-4'), canvas: document.querySelector('.p-4 canvas') }
+        ];
+
+        const dots = [];
+        dotEls.forEach((d, i) => {
+          if (d.el && d.canvas) {
+            const p = PLANETS[i + 1];
+            dots.push({
+              el: d.el,
+              obj: createPlanetGlobe(d.canvas, 64, p.color),
+              p: p,
+              angle: (p.offset * Math.PI) / 180
+            });
+          }
+        });
+
+        const hub = document.querySelector('.hero-orbital');
+        function loop() {
+          requestAnimationFrame(loop);
+          const cw = hub?.offsetWidth || DESIGN_WIDTH;
+          const cx = cw / 2;
+          const cy = (hub?.offsetHeight || DESIGN_WIDTH) / 2;
+          const scale = cw / DESIGN_WIDTH;
+
+          coreObj.mesh.rotation.y += 0.003;
+          coreObj.renderer.render(coreObj.scene, coreObj.camera);
+
+          dots.forEach(dot => {
+            dot.angle += dot.p.speed;
+            const r = dot.p.radius * scale;
+            const tiltRad = (dot.p.tilt * Math.PI) / 180;
+            const x = r * Math.cos(dot.angle);
+            const y = r * Math.sin(dot.angle) * Math.cos(tiltRad);
+            dot.el.style.left = (cx + x) + 'px';
+            dot.el.style.top = (cy + y) + 'px';
+            dot.el.style.transform = 'translate(-50%, -50%)';
+            dot.obj.mesh.rotation.y += 0.015;
+            dot.obj.renderer.render(dot.obj.scene, dot.obj.camera);
+          });
+        }
+        loop();
+      }
+    };
+  })();
+
+  // ── APP FUNCTIONS ──
+  async function loadMetrics() {
+    try {
+      const res = await fetch(API + '/metrics');
+      const d = await res.json();
+      const s = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      s('articles-fetched', d.articles_fetched ?? '—');
+      s('subscriber-count', d.subscribers ?? '—');
+      s('emails-sent', d.emails_sent ?? 0);
+      s('failed-count', d.failed ?? 0);
+    } catch (e) { console.warn("Metrics unavailable"); }
+  }
+
+  async function loadSubscribers() {
+    try {
+      const res = await fetch(API + '/subscribers');
+      const d = await res.json();
+      const tb = document.getElementById('subscriber-tbody'); if (!tb) return;
+      tb.innerHTML = '';
+      d.subscribers.forEach((s, i) => {
+        const tr = document.createElement('tr');
+        tr.style.animationDelay = (i * 80) + 'ms';
+        tr.classList.add('row-fade-in');
+        tr.innerHTML = `<td>${String(s.name)}</td><td>${String(s.email)}</td>`;
+        tb.appendChild(tr);
+      });
+    } catch (e) { console.warn("Subscribers unavailable"); }
+  }
+
+  async function loadPreview() {
+    try {
+      const res = await fetch(API + '/preview/raw');
+      const d = await res.json();
+      const f = document.getElementById('newsletter-preview');
+      if (f && d.html) { if (f.tagName === 'IFRAME') f.srcdoc = d.html; else f.innerHTML = d.html; }
+    } catch (e) { console.warn("Preview unavailable"); }
+  }
+
+  async function addSubscriber(name, email) {
+    try {
+      const res = await fetch(API + '/subscribers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, email }) });
+      if (res.ok) { loadSubscribers(); terminalLog("✅ Added: " + name); }
+    } catch (e) { terminalLog("❌ Add failed."); }
+  }
+
+  async function runAutomation() {
+    const btn = document.getElementById('runBtn');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Running...'; }
+    clearTerminal(); openTerminal(); terminalLog('▶ Initializing CLI...');
+    try {
+      const res = await fetch(API + '/run', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) { terminalLog('✅ Engaged.'); streamLogs(btn); }
+      else { terminalLog('❌ ' + (data.error || 'Failed')); btn.disabled = false; btn.textContent = '▶ RUN FULL AUTOMATION'; }
+    } catch (err) { terminalLog('❌ Server Unreachable'); btn.disabled = false; btn.textContent = '▶ RUN FULL AUTOMATION'; }
+  }
+
+  function streamLogs(btn) {
+    const es = new EventSource(API + '/logs/stream');
+    es.onmessage = e => {
+      if (e.data.startsWith('[DONE]')) {
+        terminalLog("✅ Process Complete."); es.close();
+        if (btn) { btn.disabled = false; btn.textContent = '▶ RUN FULL AUTOMATION'; }
+        loadMetrics(); loadPreview();
+      } else { terminalLog(e.data); }
+    };
+    es.onerror = () => { es.close(); if (btn) { btn.disabled = false; btn.textContent = '▶ RUN FULL AUTOMATION'; } };
+  }
+
+  function openTerminal() { document.getElementById('terminal')?.classList.add('visible'); }
+  function clearTerminal() { const b = document.getElementById('terminal-body'); if (b) b.innerHTML = ''; }
+  function terminalLog(line) {
+    const b = document.getElementById('terminal-body');
+    if (b) {
+      const p = document.createElement('p'); p.textContent = line; p.classList.add('terminal-line');
+      b.appendChild(p); b.scrollTop = b.scrollHeight;
+    }
+  }
+
+  window.addEventListener('scroll', () => document.getElementById('main-nav')?.classList.toggle('scrolled', window.scrollY > 60), { passive: true });
+  document.querySelectorAll('.reveal').forEach(el => new IntersectionObserver(e => { if (e[0].isIntersecting) el.classList.add('visible'); }, { threshold: 0.1 }).observe(el));
+
+  // Starfield
+  const canvas = document.getElementById('starfield'), ctx = canvas?.getContext('2d');
+  if (canvas && ctx) {
+    canvas.width = canvas.offsetWidth * 2; canvas.height = canvas.offsetHeight * 2;
+    ctx.scale(2, 2);
+    let stars = [];
+    for (let i = 0; i < 150; i++) stars.push({ x: Math.random() * canvas.offsetWidth, y: Math.random() * canvas.offsetHeight, r: Math.random() * 1.2 + .3, a: Math.random() * .5 + .2 });
+    function draw() {
+      ctx.clearRect(0, 0, canvas.offsetWidth, canvas.offsetHeight);
+      stars.forEach(s => { ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fillStyle = `rgba(168,232,255,${s.a})`; ctx.fill(); });
+      requestAnimationFrame(draw);
+    }
+    draw();
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    loadMetrics(); loadSubscribers(); loadPreview();
+    GlobeEngine.init();
+    document.getElementById('runBtn')?.addEventListener('click', runAutomation);
+    document.getElementById('add-subscriber-form')?.addEventListener('submit', e => {
+      e.preventDefault();
+      const n = e.target.querySelector('[name="name"]').value.trim(), em = e.target.querySelector('[name="email"]').value.trim();
+      if (n && em) { addSubscriber(n, em); e.target.reset(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

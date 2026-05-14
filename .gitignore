@@ -1,0 +1,17 @@
+# Environment variables
+.env
+
+# Python
+__pycache__/
+*.pyc
+
+# Data and Outputs
+*.xlsx
+data/*
+!data/.gitkeep
+output/*
+!output/.gitkeep
+
+# UiPath specific
+.local/
+project.json
